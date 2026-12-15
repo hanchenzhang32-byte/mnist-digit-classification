@@ -11,10 +11,11 @@ def identify_customers(data_train, data_test):
     # 3. Target extraction: yes -> 1, no -> 0
     target_train = (data_train["has_subscribed"] == "yes").astype(int)
 
-    # 2. One-hot encoding (numeric columns as float, matching how pandas reads columns with NULLs)
+    # 2. One-hot encoding (numeric columns that came in as text become numbers;
+    #    columns that are already numeric keep the dtype pandas gave them)
     features_train = data_train.drop(columns="has_subscribed")
     num_cols = data_test.select_dtypes("number").columns
-    features_train[num_cols] = features_train[num_cols].astype(float)
+    features_train[num_cols] = features_train[num_cols].apply(pd.to_numeric)
     onehot_train = pd.get_dummies(features_train, dtype=int)
     onehot_test = pd.get_dummies(data_test, dtype=int)[onehot_train.columns]
 
