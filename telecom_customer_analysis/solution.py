@@ -26,16 +26,6 @@ def _to_bool(series: pd.Series) -> pd.Series:
     return series.astype(str).str.strip().str.lower().map(mapping)
 
 
-def _trimmed_mean_full_column(series: pd.Series, proportion: float) -> int:
-    """Drop the smallest and biggest ``proportion`` of the column, where the
-    count to drop is based on the full column length (NaNs included), then
-    average the remaining non-empty values and round to an integer."""
-    k = int(proportion * len(series))
-    values = np.sort(series.dropna().to_numpy())
-    kept = values[k:len(values) - k]
-    return int(round(kept.mean()))
-
-
 def _pct(fraction: float) -> int:
     """Turn a fraction into a percentage rounded to the nearest integer."""
     return int(round(fraction * 100))
@@ -46,10 +36,11 @@ def explanatory_analysis(charges_data_path, personal_data_path, plan_data_path):
     personal_data = pd.read_csv(personal_data_path)
     plan_data = pd.read_csv(plan_data_path)
 
-    # 2a. Trimmed average of the non-empty monthlyCharges values. The 10% cut
-    # at each end is counted on the entire column, missing values included.
-    monthly_charges_mean = _trimmed_mean_full_column(
-        charges_data["monthlyCharges"], TRIM_PROPORTION)
+    # 2a. Trimmed average over the entire column, missing values included:
+    # NaNs sort to the top, so they are cut as part of the biggest 10% and
+    # the mean is taken over the remaining non-empty values.
+    monthly_charges_mean = int(round(
+        stats.trim_mean(charges_data["monthlyCharges"], TRIM_PROPORTION)))
 
     # 2b. Fill monthlyCharges with that value, then totalCharges with
     # monthlyCharges * tenure.
